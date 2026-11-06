@@ -16,11 +16,9 @@ pub enum SettingsMessage {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AppSettings {
-    show_hidden_files: bool,
-    store_latest: bool,
-    latest_files: Vec<String>,
-    #[serde(skip_serializing)]
-    dirty: bool,
+    pub show_hidden_files: bool,
+    pub store_latest: bool,
+    pub latest_files: Vec<String>,
 }
 
 impl Default for AppSettings {
@@ -29,7 +27,6 @@ impl Default for AppSettings {
             show_hidden_files: true,
             store_latest: true,
             latest_files: Vec::new(),
-            dirty: false,
         }
     }
 }
@@ -67,10 +64,6 @@ impl AppSettings {
         }
     }
 
-    pub fn is_dirty(&self) -> bool {
-        self.dirty
-    }
-
     pub fn update(&mut self, message: SettingsMessage) {
         match message {
             SettingsMessage::ToggleShowHiddenFiles(value) => {
@@ -86,14 +79,11 @@ impl AppSettings {
                 self.latest_files.clear();
             },
             SettingsMessage::FlushToFile => {
-                if self.dirty {
-                    self.flush();
-                    self.dirty = false;
-                }
+                self.flush();
             }
         }
 
-        self.dirty = true;
+        self.flush();
     }
 
     pub fn view(&self) -> Element<'_, AppMessage> {

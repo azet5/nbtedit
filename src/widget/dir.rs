@@ -2,7 +2,7 @@ use std::{fs::{self, DirEntry}, io, path::{Path, PathBuf}};
 
 use iced::{Element, Length, widget::{Button, Column, Row, Scrollable, Text, button, rule}};
 
-use crate::{AppMessage, helpers::is_mc_save};
+use crate::{AppMessage, helpers::{is_entry_hidden, is_mc_save}, settings};
 
 #[derive(Debug, Clone)]
 pub enum DirMessage {
@@ -13,13 +13,15 @@ pub enum DirMessage {
 pub struct DirViewer {
     breadcrumb: DirBreadcrumb,
     listing: DirListing,
+    show_hidden: bool,
 }
 
 impl DirViewer {
-    pub fn new(path: impl AsRef<Path>) -> Self {
+    pub fn new(path: impl AsRef<Path>, show_hidden: bool) -> Self {
         Self {
             breadcrumb: DirBreadcrumb::new(&path),
-            listing: DirListing::new(&path),
+            listing: DirListing::new(&path, show_hidden),
+            show_hidden,
         }
     }
 
@@ -27,7 +29,7 @@ impl DirViewer {
         match message {
             DirMessage::ChangePath(path_buf) => {
                 self.breadcrumb = DirBreadcrumb::new(&path_buf);
-                self.listing = DirListing::new(path_buf);
+                self.listing = DirListing::new(path_buf, self.show_hidden);
             },
         }
     }
@@ -40,6 +42,12 @@ impl DirViewer {
             .spacing(4)
             .padding(4)
             .into()
+    }
+
+    pub fn apply_settings(&mut self, settings: &settings::AppSettings) {
+        eprintln!("{:?}", &settings);
+        self.show_hidden = settings.show_hidden_files;
+        self.listing.show_hidden = settings.show_hidden_files;
     }
 }
 
@@ -100,14 +108,16 @@ impl DirBreadcrumb {
 #[derive(Debug)]
 pub struct DirListing {
     listing: Result<Vec<PathComponent>, io::Error>,
+    pub(self) show_hidden: bool,
 }
 
 impl DirListing {
-    fn filter_item(item: Result<DirEntry, io::Error>) -> Option<PathComponent> {
+    fn filter_item(item: Result<DirEntry, io::Error>, show_hidden: bool) -> Option<PathComponent> {
         if let Ok(item) = item {
+            let show = !is_entry_hidden(&item) || show_hidden;
             item.file_type().map_or(None, |file| {
                 let is_nbt = is_mc_save(&item.path());
-                if file.is_dir() || is_nbt {
+                if show && file.is_dir() || is_nbt {
                     Some(PathComponent {
                         caption: item.file_name().into_string().unwrap(),
                         path: item.path(),
@@ -119,10 +129,10 @@ impl DirListing {
         } else { None }
     }
 
-    fn list_path(path: impl AsRef<Path>) -> Result<Vec<PathComponent>, io::Error> {
+    fn list_path(path: impl AsRef<Path>, show_hidden: bool) -> Result<Vec<PathComponent>, io::Error> {
         fs::read_dir(path.as_ref()).map(|dir| {
             let mut vec: Vec<PathComponent> = dir.filter_map(|item| {
-                Self::filter_item(item)
+                Self::filter_item(item, show_hidden)
             }).collect();
             vec.sort_by(|a, b| {
                 a.caption.to_lowercase().cmp(&b.caption.to_lowercase())
@@ -131,9 +141,10 @@ impl DirListing {
         })
     }
 
-    pub fn new(path: impl AsRef<Path>) -> Self {
+    pub fn new(path: impl AsRef<Path>, show_hidden: bool) -> Self {
         Self {
-            listing: Self::list_path(&path),
+            listing: Self::list_path(&path, show_hidden),
+            show_hidden,
         }
     }
 

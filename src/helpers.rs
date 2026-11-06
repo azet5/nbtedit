@@ -1,6 +1,6 @@
 #[cfg(target_os = "windows")]
 use std::os::windows::fs::MetadataExt;
-use std::{borrow::Cow, fmt::{Display, Formatter}, fs::File, io::Read, path::Path};
+use std::{borrow::Cow, fmt::{Display, Formatter}, fs::{DirEntry, File}, io::Read, path::Path};
 
 use flate2::read::GzDecoder;
 use iced::{Element, Length, Theme, alignment::Horizontal, widget::{Button, Column, Row, Text, button}};
@@ -117,6 +117,11 @@ pub fn is_mc_save(path: impl AsRef<Path>) -> bool {
     }
 
     false
+}
+
+pub fn is_entry_hidden(entry: &DirEntry) -> bool {
+    #[cfg(target_family = "unix")]
+    entry.file_name().to_str().unwrap().starts_with('.')
 }
 
 pub fn labeled_element<'a>(text: impl Into<Cow<'a, str>>, element: Element<'a, AppMessage>) -> Row<'a, AppMessage> {

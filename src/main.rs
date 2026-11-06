@@ -87,6 +87,8 @@ impl Default for CreateData {
 
 impl NbtEdit {
     fn new() -> Self {
+        let settings = settings::AppSettings::load();
+
         NbtEdit {
             screen: Box::new(screen::welcome::WelcomeScreen),
             create_screen: ToggleCreateMode::None,
@@ -95,10 +97,10 @@ impl NbtEdit {
             temp_name: String::new(),
             temp_value: String::new(),
             #[cfg(target_family = "unix")]
-            dir_viewer: widget::DirViewer::new("/home"),
+            dir_viewer: widget::DirViewer::new("/home", settings.show_hidden_files),
             #[cfg(target_os = "windows")]
-            dir_viewer: widget::DirViewer::new("C:/Users"),
-            settings: settings::AppSettings::load(),
+            dir_viewer: widget::DirViewer::new("C:/Users", settings.show_hidden_files),
+            settings,
             level_dat: None,
             queue: ActionQueue::new(),
             selected_action: None,
@@ -112,9 +114,6 @@ impl NbtEdit {
     fn update(&mut self, message: AppMessage) {
         match message {
             AppMessage::ChangeScreen(s) => {
-                if self.screen.get_type() == ScreenTy::Settings && self.settings.is_dirty() {
-                    self.settings.flush();
-                }
                 self.screen = s.get_screen();
             },
             AppMessage::TryOpenFile(path) => {
@@ -156,7 +155,10 @@ impl NbtEdit {
             },
             AppMessage::InputAction(action) => self.selected_action = Some(action),
             AppMessage::PassToBreadcrumb(msg) => self.dir_viewer.update(msg),
-            AppMessage::PassToSettings(msg) => self.settings.update(msg),
+            AppMessage::PassToSettings(msg) => {
+                self.settings.update(msg);
+                self.dir_viewer.apply_settings(&self.settings);
+            },
             AppMessage::Write => {
                 // self.level_dat.as_mut().unwrap().write(self.path.get()).unwrap();
                 self.queue.clear();
