@@ -1,4 +1,4 @@
-use iced::{Alignment, Element, Length, widget::{Column, PickList, Row, Scrollable, Space, Text, TextInput, button}};
+use iced::{Alignment, Length, widget::{Column, PickList, Row, Space, Text, TextInput, button}};
 
 use crate::{AppMessage, ToggleCreateMode, helpers::{TagChoice, btn_centered, labeled_element}, nbt::{TagMessage, TagType}, screen::Screen};
 
@@ -6,7 +6,7 @@ pub struct EditScreen;
 
 impl Screen for EditScreen {
     fn view<'a>(&'a self, app: &'a crate::NbtEdit) -> iced::Element<'a, crate::AppMessage, iced::Theme> {
-        let mut screen = Column::new().width(Length::FillPortion(2)).padding(8).spacing(8);
+        let mut screen = Column::new().width(Length::Fill).padding(8).spacing(8);
         if let Some(t) = app.selected_tag.as_ref() {
             screen = screen.push(labeled_element("Tag Type:", Text::new(t.get().type_name()).into()));
     
@@ -90,7 +90,7 @@ impl Screen for EditScreen {
 
         if let Some(tree) = app.level_dat.as_ref() {
             Row::new()
-                .push(Scrollable::new(tree.get_tag().view()).width(Length::FillPortion(2)))
+                .push(tree.view())
                 .push(screen)
                 .into()
         } else {

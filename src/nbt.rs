@@ -1,7 +1,7 @@
 use std::{fmt::{Display, Formatter}, fs::File, io::{ErrorKind, Read, Write}, path::Path, slice::Iter};
 
 use flate2::{read::GzDecoder, write::GzEncoder, Compression};
-use iced::{Alignment, Length, alignment::Horizontal, widget::{Button, Column, Row, Text, button}};
+use iced::{Alignment, Element, Length, alignment::Horizontal, widget::{Button, Column, Container, Row, Scrollable, Text, button}};
 
 use crate::AppMessage;
 
@@ -266,19 +266,19 @@ impl Tag {
             } else if let TagType::ByteArray(array) = &self.tag {
                 if self.expanded {
                     for i in 0..array.len() {
-                        column = column.push(Text::new(format!("[{}]: {}", i, array[i])));
+                        column = column.push(Button::new(Text::new(format!("[{}]: {}", i, array[i]))).style(button::subtle));
                     }
                 }
             } else if let TagType::IntArray(array) = &self.tag {
                 if self.expanded {
                     for i in 0..array.len() {
-                        column = column.push(Text::new(format!("[{}]: {}", i, array[i])));
+                        column = column.push(Button::new(Text::new(format!("[{}]: {}", i, array[i]))).style(button::subtle));
                     }
                 }
             } else if let TagType::LongArray(array) = &self.tag {
                 if self.expanded {
                     for i in 0..array.len() {
-                        column = column.push(Text::new(format!("[{}]: {}", i, array[i])));
+                        column = column.push(Button::new(Text::new(format!("[{}]: {}", i, array[i]))).style(button::subtle));
                     }
                 }
             }
@@ -297,6 +297,12 @@ impl NbtFile {
 
     pub fn get_tag(&self) -> &Tag {
         &self.0
+    }
+
+    pub fn view(&self) -> Element<'_, AppMessage> {
+        Container::new(
+            Scrollable::new(self.0.view())
+        ).padding([8, 0]).width(Length::Fill).into()
     }
 }
 
