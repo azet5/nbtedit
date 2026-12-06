@@ -7,18 +7,16 @@ mod settings;
 
 use helpers::{btn_centered, TagChoice};
 use iced::{Alignment, Length, Size, widget::{Button, Column, Container, Row, Space, button, container, rule}, window::{self, settings::PlatformSpecific}};
-use nbt::{NbtFile, Tag, TagMessage, TagType};
+use nbt::{NbtFile, TagMessage, TagType};
 use queue::{ActionQueue, ActionType};
 
-use crate::screen::ScreenTy;
+use crate::{screen::ScreenTy, widget::PropertiesPane};
 
 pub struct NbtEdit {
     screen: Box<dyn screen::Screen>,
     create_screen: ToggleCreateMode,
     create_data: Option<CreateData>,
-    selected_tag: Option<Tag>,
-    temp_name: String,
-    temp_value: String,
+    tag_properties: widget::PropertiesPane,
     dir_viewer: widget::DirViewer,
     settings: settings::AppSettings,
     level_dat: Option<NbtFile>,
@@ -93,9 +91,7 @@ impl NbtEdit {
             screen: Box::new(screen::welcome::WelcomeScreen),
             create_screen: ToggleCreateMode::None,
             create_data: None,
-            selected_tag: None,
-            temp_name: String::new(),
-            temp_value: String::new(),
+            tag_properties: PropertiesPane::new(),
             #[cfg(target_family = "unix")]
             dir_viewer: widget::DirViewer::new("/home", settings.show_hidden_files),
             #[cfg(target_os = "windows")]
@@ -119,25 +115,24 @@ impl NbtEdit {
             AppMessage::TryOpenFile(path) => {
                 self.screen = ScreenTy::Edit.get_screen();
                 self.level_dat = Some(NbtFile::open(&path).unwrap());
+                self.tag_properties.tag = None;
             },
-            AppMessage::TagEvent(_, TagMessage::SelectTag(_, t)) => {
-                self.temp_name = t.name().unwrap_or(&String::new()).to_string();
-                self.temp_value = t.get().to_string();
+            AppMessage::TagEvent(_, msg @ TagMessage::SelectTag(_, _)) => {
                 self.create_screen = ToggleCreateMode::None;
-                self.selected_tag = Some(t);
+                self.tag_properties.update(msg);
             },
             AppMessage::TagEvent(id, TagMessage::RemoveTag) => {
                 self.queue.add(ActionType::Delete(id));
-                self.selected_tag = None;
+                self.tag_properties.update(TagMessage::RemoveTag);
                 self.level_dat.as_mut().unwrap().get_mut_tag().find_mut(id).unwrap().update(TagMessage::RemoveTag);
             },
-            AppMessage::InputName(name) => self.temp_name = name,
-            AppMessage::InputValue(value) => self.temp_value = value,
+            AppMessage::InputName(name) => self.tag_properties.temp_name = name,
+            AppMessage::InputValue(value) => self.tag_properties.temp_value = value,
             AppMessage::TagEvent(id, ref e @ TagMessage::EditTag { ref name, ref value }) => {
                 self.queue.add(ActionType::Edit {
                     id,
-                    old_name: self.selected_tag.as_ref().unwrap().name().as_ref().unwrap().to_string(),
-                    old_value: self.selected_tag.as_ref().unwrap().get().clone(),
+                    old_name: self.tag_properties.tag.as_ref().unwrap().name().as_ref().unwrap().to_string(),
+                    old_value: self.tag_properties.tag.as_ref().unwrap().get().clone(),
                     new_name: name.clone(),
                     new_value: value.clone(),
                 });
