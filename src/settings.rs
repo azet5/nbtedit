@@ -3,8 +3,6 @@ use std::{env, fs, path::PathBuf};
 use iced::{Element, widget::{Button, Checkbox, Column, button}};
 use serde::{Deserialize, Serialize};
 
-use crate::AppMessage;
-
 #[derive(Debug, Clone)]
 pub enum SettingsMessage {
     ToggleShowHiddenFiles(bool),
@@ -90,18 +88,18 @@ impl AppSettings {
         self.flush();
     }
 
-    pub fn view(&self) -> Element<'_, AppMessage> {
+    pub fn view(&self) -> Element<'_, SettingsMessage> {
         Column::new()
             .push(Checkbox::new(self.show_hidden_files)
                 .label("Show hidden files")
-                .on_toggle(|v| AppMessage::PassToSettings(SettingsMessage::ToggleShowHiddenFiles(v)))
+                .on_toggle(SettingsMessage::ToggleShowHiddenFiles)
             )
             .push(Checkbox::new(self.store_latest)
                 .label("Store recently opened files")
-                .on_toggle(|v| AppMessage::PassToSettings(SettingsMessage::ToggleStoreLatest(v)))
+                .on_toggle(SettingsMessage::ToggleStoreLatest)
             )
             .push(Button::new("Clear recently opened files list")
-                .on_press(AppMessage::PassToSettings(SettingsMessage::ClearLatest))
+                .on_press(SettingsMessage::ClearLatest)
                 .style(button::danger)
             )
             .spacing(4)
