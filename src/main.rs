@@ -126,7 +126,7 @@ impl NbtEdit {
                 self.tag_properties.update(TagMessage::RemoveTag);
                 self.level_dat.as_mut().unwrap().get_mut_tag().find_mut(id).unwrap().update(TagMessage::RemoveTag);
             },
-            AppMessage::InputName(name) => self.tag_properties.temp_name = name,
+            AppMessage::InputName(name) => self.tag_properties.temp_name = Some(name),
             AppMessage::InputValue(value) => self.tag_properties.temp_value = value,
             AppMessage::TagEvent(id, ref e @ TagMessage::EditTag { ref name, ref value }) => {
                 self.queue.add(ActionType::Edit {
