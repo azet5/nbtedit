@@ -73,6 +73,10 @@ impl AppSettings {
                 self.store_latest = value;
             },
             SettingsMessage::TryPushLatest(value) => {
+                if self.latest_files.len() >= 10 {
+                    // TODO use VecDeque
+                    self.latest_files.remove(0);
+                }
                 self.latest_files.push(value);
             },
             SettingsMessage::ClearLatest => {

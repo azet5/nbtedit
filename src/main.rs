@@ -116,6 +116,9 @@ impl NbtEdit {
                 self.screen = ScreenTy::Edit.get_screen();
                 self.level_dat = Some(NbtFile::open(&path).unwrap());
                 self.tag_properties.tag = None;
+                if self.settings.store_latest {
+                    self.settings.update(settings::SettingsMessage::TryPushLatest(path));
+                }
             },
             AppMessage::TagEvent(_, msg @ TagMessage::SelectTag(_, _)) => {
                 self.create_screen = ToggleCreateMode::None;
