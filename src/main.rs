@@ -93,9 +93,9 @@ impl NbtEdit {
             create_data: None,
             tag_properties: PropertiesPane::new(),
             #[cfg(target_family = "unix")]
-            dir_viewer: widget::DirViewer::new("/home", settings.show_hidden_files),
+            dir_viewer: widget::DirViewer::new("/home", &settings),
             #[cfg(target_os = "windows")]
-            dir_viewer: widget::DirViewer::new("C:/Users", settings.show_hidden_files),
+            dir_viewer: widget::DirViewer::new("C:/Users", &settings),
             settings,
             level_dat: None,
             queue: ActionQueue::new(),

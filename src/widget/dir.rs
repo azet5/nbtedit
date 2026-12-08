@@ -1,8 +1,8 @@
 use std::{fs::{self, DirEntry}, io, path::{Path, PathBuf}};
 
-use iced::{Element, Length, widget::{Button, Column, Row, Scrollable, Text, button, rule}};
+use iced::{Element, Length, widget::{Button, Column, Container, Row, Scrollable, Text, Tooltip, button, rule}};
 
-use crate::{AppMessage, helpers::{is_entry_hidden, is_mc_save}, settings};
+use crate::{AppMessage, helpers::{is_entry_hidden, is_mc_save}, settings, widget};
 
 #[derive(Debug, Clone)]
 pub enum DirMessage {
@@ -13,15 +13,26 @@ pub enum DirMessage {
 pub struct DirViewer {
     breadcrumb: DirBreadcrumb,
     listing: DirListing,
+    latest: DirPlaces,
+    places: DirPlaces,
     show_hidden: bool,
 }
 
 impl DirViewer {
-    pub fn new(path: impl AsRef<Path>, show_hidden: bool) -> Self {
+    pub fn new(path: impl AsRef<Path>, settings: &settings::AppSettings) -> Self {
         Self {
             breadcrumb: DirBreadcrumb::new(&path),
-            listing: DirListing::new(&path, show_hidden),
-            show_hidden,
+            listing: DirListing::new(&path, settings.show_hidden_files),
+            latest: DirPlaces::new(settings.latest_files.iter().map(|path| {
+                let split: Vec<&str> = path.rsplitn(3, '/').collect();
+                let mut name = String::new();
+                name.push_str(split[1]);
+                name.push('/');
+                name.push_str(split[0]);
+                (name, path.clone())
+            }).collect()),
+            places: DirPlaces::with_places(),
+            show_hidden: settings.show_hidden_files,
         }
     }
 
@@ -38,14 +49,26 @@ impl DirViewer {
         Column::new()
             .push(self.breadcrumb.view())
             .push(rule::horizontal(1))
-            .push(self.listing.view())
+            .push(Row::new()
+                .push(Column::new()
+                    .push("Places")
+                    .push(self.places.view())
+                    .push(rule::horizontal(1))
+                    .push(self.latest.view())
+                    .width(200)
+                    .spacing(4)
+                    .padding(4)
+                )
+                .push(self.listing.view())
+                .spacing(4)
+                .padding(4)
+            )
             .spacing(4)
             .padding(4)
             .into()
     }
 
     pub fn apply_settings(&mut self, settings: &settings::AppSettings) {
-        eprintln!("{:?}", &settings);
         self.show_hidden = settings.show_hidden_files;
         self.listing.show_hidden = settings.show_hidden_files;
     }
@@ -157,5 +180,67 @@ impl DirListing {
                 Err(e) => Into::<Element<'_, AppMessage>>::into(Text::new(e.to_string())),
             }
         ).spacing(1).into()
+    }
+}
+
+#[derive(Debug)]
+struct DirPlaces {
+    places: Vec<(String, String)>,
+    latest: bool,
+}
+
+impl DirPlaces {
+    pub fn new(places: Vec<(String, String)>) -> Self {
+        Self {
+            places,
+            latest: true,
+        }
+    }
+
+    fn add_place_if_exists(places: &mut Vec<(String, String)>, name: &str, path: &PathBuf) -> bool {
+        if let Ok(true) = fs::exists(path) {
+            places.push((name.to_string(), path.to_str().unwrap().to_string()));
+            true
+        } else {
+            false
+        }
+    }
+
+    #[cfg(all(target_family = "unix", not(target_os = "macos")))]
+    pub fn with_places() -> Self {
+        use std::env;
+
+        let mut places = Vec::new();
+        // assume user directory always exists
+        // actually i don't think it might be otherwise
+        let home = env::home_dir().unwrap();
+        Self::add_place_if_exists(&mut places, ".minecraft", &home.join(".minecraft"));
+        Self::add_place_if_exists(&mut places, "PrismLauncher", &home.join(".local/share/PrismLauncher"));
+        Self::add_place_if_exists(&mut places, "MultiMC", &home.join(".config/local/multimc"));
+
+        Self {
+            places,
+            latest: false,
+        }
+    }
+
+    pub fn view(&self) -> Element<'_, AppMessage> {
+        Column::from_vec(self.places.iter().map(|(name, path)| {
+            Tooltip::new(
+                Button::new(name.as_str())
+                    .on_press(if self.latest {
+                        AppMessage::TryOpenFile(PathBuf::new().join(path).to_str().unwrap().to_string())
+                    } else {
+                        AppMessage::PassToBreadcrumb(DirMessage::ChangePath(PathBuf::new().join(path)))
+                    })
+                    .width(Length::Fill)
+                    .style(button::subtle),
+                Container::new(path.as_str()).padding(4).style(widget::tooltip_style),
+                iced::widget::tooltip::Position::FollowCursor
+            ).into()
+        }).collect())
+            .spacing(2)
+            .width(Length::Fill)
+            .into()
     }
 }
