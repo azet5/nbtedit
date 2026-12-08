@@ -23,14 +23,7 @@ impl DirViewer {
         Self {
             breadcrumb: DirBreadcrumb::new(&path),
             listing: DirListing::new(&path, settings.show_hidden_files),
-            latest: DirPlaces::new(settings.latest_files.iter().map(|path| {
-                let split: Vec<&str> = path.rsplitn(3, '/').collect();
-                let mut name = String::new();
-                name.push_str(split[1]);
-                name.push('/');
-                name.push_str(split[0]);
-                (name, path.clone())
-            }).collect()),
+            latest: DirPlaces::with_latest(settings),
             places: DirPlaces::with_places(),
             show_hidden: settings.show_hidden_files,
         }
@@ -71,6 +64,7 @@ impl DirViewer {
     pub fn apply_settings(&mut self, settings: &settings::AppSettings) {
         self.show_hidden = settings.show_hidden_files;
         self.listing.show_hidden = settings.show_hidden_files;
+        self.latest = DirPlaces::with_latest(settings);
     }
 }
 
@@ -190,19 +184,26 @@ struct DirPlaces {
 }
 
 impl DirPlaces {
-    pub fn new(places: Vec<(String, String)>) -> Self {
-        Self {
-            places,
-            latest: true,
-        }
-    }
-
     fn add_place_if_exists(places: &mut Vec<(String, String)>, name: &str, path: &PathBuf) -> bool {
         if let Ok(true) = fs::exists(path) {
             places.push((name.to_string(), path.to_str().unwrap().to_string()));
             true
         } else {
             false
+        }
+    }
+
+    pub fn with_latest(settings: &settings::AppSettings) -> Self {
+        Self {
+            places: settings.latest_files.iter().map(|path| {
+                let split: Vec<&str> = path.rsplitn(3, '/').collect();
+                let mut name = String::new();
+                name.push_str(split[1]);
+                name.push('/');
+                name.push_str(split[0]);
+                (name, path.clone())
+            }).collect(),
+            latest: true,
         }
     }
 

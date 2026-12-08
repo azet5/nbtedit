@@ -71,11 +71,17 @@ impl AppSettings {
                 self.store_latest = value;
             },
             SettingsMessage::TryPushLatest(value) => {
-                if self.latest_files.len() >= 10 {
-                    // TODO use VecDeque
-                    self.latest_files.remove(0);
+                if let Some(i) = self.latest_files.iter().position(|pred| value == *pred) {
+                    let len = self.latest_files.len();
+                    self.latest_files.swap(len - 1, i);
+                } else {
+                    if self.latest_files.len() >= 10 {
+                        // TODO use VecDeque
+                        self.latest_files.remove(0);
+                    }
+
+                    self.latest_files.push(value);
                 }
-                self.latest_files.push(value);
             },
             SettingsMessage::ClearLatest => {
                 self.latest_files.clear();
