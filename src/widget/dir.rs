@@ -48,7 +48,7 @@ impl DirViewer {
                     .push(self.places.view())
                     .push(rule::horizontal(1))
                     .push(self.latest.view())
-                    .width(200)
+                    .width(240)
                     .spacing(4)
                     .padding(4)
                 )

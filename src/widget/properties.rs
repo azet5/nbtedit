@@ -1,4 +1,4 @@
-use iced::{Alignment, Element, widget::{Column, Row, TextInput}};
+use iced::{Alignment, Element, Length, widget::{Column, Row, Space, TextInput}};
 
 use crate::{AppMessage, nbt::Tag, widget};
 
@@ -35,7 +35,8 @@ impl PropertiesPane {
     }
 
     pub fn view(&self) -> Element<'_, crate::AppMessage> {
-        let mut column = Column::new().padding(8);
+        let mut column = Column::new()
+            .padding(8).width(Length::Fill).height(Length::Fill);
 
         if let Some(tag) = &self.tag {
             column = column.push(widget::labeled_input("Type", TextInput::new("", &tag.get().type_name())));
@@ -46,9 +47,8 @@ impl PropertiesPane {
                 TextInput::new("", &self.temp_value)
                     .on_input_maybe(if tag.get().is_compound() { None } else { Some(AppMessage::InputValue) })));
         } else {
-            column = column.push(
-                Row::new().push("Please select tag.").align_y(Alignment::Center)
-            ).align_x(Alignment::Center);
+            column = column
+                .push(Row::new().push("Please select tag."))
         }
 
         column.into()
